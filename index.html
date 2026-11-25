@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Углы</title>
+<style>
+html,body{margin:0}
+body{background-color:#EEF5FB;background-image:linear-gradient(#C9DDF0 1px,transparent 1px),linear-gradient(90deg,#C9DDF0 1px,transparent 1px);background-size:20px 20px;min-height:100vh}
+#ang-app{font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#1F2A5A;max-width:760px;margin:0 auto;padding:12px}
+#ang-app h1{font-size:26px;margin:4px 0 10px}
+#ang-app .b{font:inherit;font-weight:700;font-size:16px;color:#1F2A5A;border:2px solid #1F2A5A;border-radius:12px;background:#fff;padding:9px 15px;cursor:pointer;box-shadow:0 3px 0 #1F2A5A;margin:0 6px 8px 0}
+#ang-app .b:active{transform:translateY(2px);box-shadow:0 1px 0 #1F2A5A}
+#ang-app .b:focus-visible,#ang-app input:focus-visible{outline:3px solid #E4473B;outline-offset:2px}
+#ang-app .b.on{background:#FFD84D}
+#ang-app .b.ok{background:#C9F0DC;border-color:#2E9E6B;box-shadow:0 3px 0 #2E9E6B}
+#ang-app .b.no{background:#FFD3CE;border-color:#E4473B;box-shadow:0 3px 0 #E4473B}
+#ang-app canvas{width:100%;height:auto;display:block;background:rgba(255,255,255,.88);border:2px solid #1F2A5A;border-radius:14px;touch-action:none;margin-bottom:10px}
+#ang-app input[type=range]{width:100%;accent-color:#E4473B;margin:0 0 10px}
+#ang-app .box{background:#fff;border:2px solid #1F2A5A;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:18px;min-height:26px}
+#ang-app .task{font-size:21px;font-weight:700}
+#ang-app .sec{display:none}
+#ang-app .sec.show{display:block}
+#ang-app label{font-size:16px;display:inline-block;margin:0 12px 8px 0}
+</style></head><body>
+<div id="ang-app">
+<h1>Углы и их построение</h1>
+<div>
+<button class="b on" id="ang-t1">Узнаём</button><button class="b" id="ang-t2">Строим</button><button class="b" id="ang-t3">Проверь себя</button><button class="b" id="ang-t4">Ещё задания</button>
+</div>
+
+<div class="sec show" id="ang-s1">
+<canvas id="ang-c1" width="700" height="400"></canvas>
+<input type="range" id="ang-r1" min="0" max="360" value="60" aria-label="Величина угла">
+<div class="box" id="ang-info"></div>
+<div id="ang-chips"></div>
+<div class="box" style="font-size:15px">Тяни жёлтую точку или двигай ползунок. Нажми на вид угла, чтобы увидеть пример.</div>
+</div>
+
+<div class="sec" id="ang-s2">
+<div class="box task" id="ang-task"></div>
+<canvas id="ang-c2" width="700" height="400"></canvas>
+<label><input type="checkbox" id="ang-live"> Показывать градусы</label>
+<div>
+<button class="b" id="ang-chk">Проверить</button><button class="b" id="ang-nx2" style="display:none">Дальше</button>
+</div>
+<div class="box" id="ang-fb2">Приложи транспортир: тяни жёлтую точку до нужной отметки.</div>
+</div>
+
+<div class="sec" id="ang-s3">
+<div class="box task" id="ang-prog"></div>
+<canvas id="ang-c3" width="700" height="400"></canvas>
+<div id="ang-opts"></div>
+<div class="box" id="ang-fb3">Какой это угол?</div>
+<button class="b" id="ang-nx3" style="display:none">Дальше</button>
+</div>
+
+<div class="sec" id="ang-s4">
+<div class="box task" id="ang-q4"></div>
+<canvas id="ang-c4" width="700" height="400"></canvas>
+<div id="ang-in4"><input type="number" id="ang-num" min="0" max="360" aria-label="Ответ" style="font:inherit;font-size:20px;width:110px;padding:8px;border:2px solid #1F2A5A;border-radius:10px;margin:0 8px 8px 0"><button class="b" id="ang-go4">Проверить</button></div>
+<div id="ang-op4"></div>
+<div class="box" id="ang-fb4"></div>
+<button class="b" id="ang-nx4" style="display:none">Дальше</button>
+</div>
+</div>
+
+<script>
+(function(){
+var R=Math.PI/180,INK="#1F2A5A",RED="#E4473B",YEL="#FFD84D";
+var TY=[
+{n:"Острый",d:"меньше прямого, меньше 90°",ex:50},
+{n:"Прямой",d:"равен 90°, как угол тетрадного листа",ex:90},
+{n:"Тупой",d:"больше 90°, но меньше 180°",ex:135},
+{n:"Развёрнутый",d:"равен 180°, стороны лежат на одной прямой",ex:180},
+{n:"Полный",d:"равен 360°, луч сделал полный оборот",ex:360}
+];
+function $(i){return document.getElementById("ang-"+i)}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function ty(a){return a===0?-1:a<90?0:a===90?1:a<180?2:a===180?3:a===360?4:5}
+function info(a){var i=ty(a);if(i===-1)return["Нулевой угол","лучи совпадают"];if(i===5)return["Угол больше развёрнутого","больше 180°, но меньше 360°"];return[TY[i].n+" угол",TY[i].d]}
+function pt(cx,cy,r,d){return[cx+r*Math.cos(d*R),cy-r*Math.sin(d*R)]}
+function pos(cv,e){var b=cv.getBoundingClientRect();return[(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]}
+function ray(c,cx,cy,r,d,col){var p=pt(cx,cy,r,d);c.strokeStyle=col;c.lineWidth=5;c.lineCap="round";c.beginPath();c.moveTo(cx,cy);c.lineTo(p[0],p[1]);c.stroke()}
+function dot(c,x,y,r,f){c.fillStyle=f;c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke()}
+function ang(c,cx,cy,r,b,a,o){
+if(a>0){
+c.fillStyle="rgba(228,71,59,0.15)";c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,o.ar,-b*R,-(b+a)*R,true);c.closePath();c.fill();
+if(a===90&&o.mark){
+var u=pt(0,0,30,b),v=pt(0,0,30,b+90);
+c.strokeStyle=RED;c.lineWidth=3;c.lineCap="butt";c.beginPath();c.moveTo(cx+u[0],cy+u[1]);c.lineTo(cx+u[0]+v[0],cy+u[1]+v[1]);c.lineTo(cx+v[0],cy+v[1]);c.stroke();
+}else{
+c.strokeStyle=RED;c.lineWidth=3;c.beginPath();c.arc(cx,cy,o.ar,-b*R,-(b+a)*R,true);c.stroke();
+}}
+ray(c,cx,cy,r,b,INK);ray(c,cx,cy,r,b+a,RED);
+dot(c,cx,cy,7,INK);
+if(o.handle){var p=pt(cx,cy,r,b+a);dot(c,p[0],p[1],12,YEL)}
+if(o.label&&a>0){var q=pt(cx,cy,o.lr||100,b+a/2);c.fillStyle=INK;c.font="bold 26px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText(a+"°",q[0],q[1])}
+}
+
+/* ---------- Вкладки ---------- */
+function show(n){
+for(var i=1;i<=4;i++){$("s"+i).className="sec"+(i===n?" show":"");$("t"+i).className="b"+(i===n?" on":"")}
+}
+$("t1").onclick=function(){show(1)};
+$("t2").onclick=function(){show(2)};
+$("t3").onclick=function(){show(3)};
+$("t4").onclick=function(){show(4)};
+
+/* ---------- 1. Узнаём ---------- */
+var c1=$("c1"),a1=60,d1=false,ch=$("chips");
+TY.forEach(function(t){
+var b=document.createElement("button");b.className="b";b.textContent=t.n;
+b.onclick=function(){a1=t.ex;up1()};ch.appendChild(b)
+});
+function snap(n){return Math.abs(n-90)<=2?90:Math.abs(n-180)<=2?180:n}
+function up1(){
+var c=c1.getContext("2d");c.clearRect(0,0,700,400);
+ang(c,350,200,170,0,a1,{ar:60,mark:1,label:1,handle:1,lr:105});
+$("r1").value=a1;
+var inf=info(a1);$("info").innerHTML="<b>"+inf[0]+"</b>: "+inf[1];
+var bs=ch.children,i=ty(a1);
+for(var k=0;k<bs.length;k++)bs[k].className="b"+(k===i?" on":"");
+}
+function mv1(e){
+var p=pos(c1,e),n=Math.round(Math.atan2(200-p[1],p[0]-350)/R);
+if(n<0)n+=360;
+if(a1>270&&n<90)n=360;else if(a1<90&&n>270)n=0;
+a1=snap(n);up1();
+}
+c1.addEventListener("pointerdown",function(e){d1=true;if(c1.setPointerCapture)c1.setPointerCapture(e.pointerId);mv1(e)});
+c1.addEventListener("pointermove",function(e){if(d1)mv1(e)});
+c1.addEventListener("pointerup",function(){d1=false});
+c1.addEventListener("pointercancel",function(){d1=false});
+$("r1").oninput=function(){a1=parseInt(this.value,10);up1()};
+up1();
+
+/* ---------- 2. Строим ---------- */
+var c2=$("c2"),X=350,Y=340,PR=250,a2=0,d2=false,ti=0,sc2=0,lock=false,fin=false,tasks=[];
+function mkTasks(){
+var t=[30,45,60,75,100,120,135,150].map(function(v){return{t:"Построй угол "+v+"°",v:v}});
+t.push({t:"Построй острый угол",ty:0},{t:"Построй тупой угол",ty:2},{t:"Построй прямой угол",ty:1},{t:"Построй развёрнутый угол",ty:3});
+t.sort(function(){return Math.random()-0.5});
+return t.slice(0,8);
+}
+function ok2(t,a){
+if(t.v!==undefined)return Math.abs(a-t.v)<=2;
+if(t.ty===0)return a>0&&a<88;
+if(t.ty===1)return Math.abs(a-90)<=2;
+if(t.ty===2)return a>92&&a<178;
+return a>=178;
+}
+function prot(c){
+c.fillStyle="rgba(255,216,77,0.28)";c.strokeStyle=INK;c.lineWidth=2;
+c.beginPath();c.arc(X,Y,PR,Math.PI,0);c.closePath();c.fill();c.stroke();
+c.lineWidth=1.5;
+for(var d=0;d<=180;d++){
+var l=d%10===0?24:d%5===0?16:8,p1=pt(X,Y,PR,d),p2=pt(X,Y,PR-l,d);
+c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke();
+}
+c.fillStyle=INK;c.font="bold 14px Arial";c.textAlign="center";c.textBaseline="middle";
+for(var k=10;k<=170;k+=10){var q=pt(X,Y,PR-40,k);c.fillText(k,q[0],q[1])}
+}
+function up2(){
+var c=c2.getContext("2d");c.clearRect(0,0,700,400);
+prot(c);ray(c,X,Y,300,0,INK);ray(c,X,Y,300,a2,RED);dot(c,X,Y,7,INK);
+var p=pt(X,Y,300,a2);dot(c,p[0],p[1],12,YEL);
+if($("live").checked){c.fillStyle=INK;c.font="bold 28px Arial";c.textAlign="left";c.textBaseline="top";c.fillText(a2+"°",16,14)}
+}
+function task(){
+fin=false;lock=false;a2=0;
+$("task").textContent=(ti+1)+" из "+tasks.length+". "+tasks[ti].t;
+$("fb2").textContent="Приложи транспортир: тяни жёлтую точку до нужной отметки.";
+$("chk").style.display="";$("nx2").style.display="none";up2();
+}
+function start2(){tasks=mkTasks();ti=0;sc2=0;task()}
+function mv2(e){
+if(lock)return;
+var p=pos(c2,e),n=Math.round(Math.atan2(Y-p[1],p[0]-X)/R);
+if(n<0)n=n<-90?180:0;
+a2=n;up2();
+}
+c2.addEventListener("pointerdown",function(e){d2=true;if(c2.setPointerCapture)c2.setPointerCapture(e.pointerId);mv2(e)});
+c2.addEventListener("pointermove",function(e){if(d2)mv2(e)});
+c2.addEventListener("pointerup",function(){d2=false});
+c2.addEventListener("pointercancel",function(){d2=false});
+$("live").onchange=up2;
+$("chk").onclick=function(){
+if(lock)return;
+var t=tasks[ti];
+if(ok2(t,a2)){
+sc2++;lock=true;
+$("fb2").innerHTML="Верно! Твой угол: <b>"+a2+"°</b>. "+(info(a2)[0]);
+$("chk").style.display="none";$("nx2").style.display="";
+$("nx2").textContent=ti+1>=tasks.length?"Результат":"Дальше";
+}else{
+$("fb2").textContent=t.v!==undefined?"Пока не то: у тебя "+a2+"°, а нужно "+t.v+"°. Подвинь луч и проверь ещё раз.":"Пока не то: у тебя "+a2+"° — это "+info(a2)[0].toLowerCase()+". Подвинь луч и проверь ещё раз.";
+}
+};
+$("nx2").onclick=function(){
+if(fin){start2();return}
+ti++;
+if(ti>=tasks.length){
+fin=true;
+$("task").textContent="Все задания выполнены!";
+$("fb2").textContent="Построено верно: "+sc2+" из "+tasks.length+".";
+$("nx2").textContent="Заново";
+}else task();
+};
+start2();
+
+/* ---------- 3. Проверь себя ---------- */
+var c3=$("c3"),N=10,q3=0,sc3=0,cur=0,base=0,ans=false,o3=$("opts");
+TY.forEach(function(t,i){
+var b=document.createElement("button");b.className="b";b.textContent=t.n;
+b.onclick=function(){pick(i,b)};o3.appendChild(b)
+});
+function draw3(rev){
+var c=c3.getContext("2d");c.clearRect(0,0,700,400);
+ang(c,350,200,150,base,cur,{ar:50,mark:rev,label:rev,lr:90});
+}
+function newQ(){
+var t=[0,0,1,2,2,3,4][rnd(0,6)];
+cur=t===0?rnd(15,75):t===1?90:t===2?rnd(105,165):t===3?180:360;
+base=rnd(0,359);ans=false;
+$("prog").textContent="Вопрос "+(q3+1)+" из "+N;
+$("fb3").textContent="Какой это угол?";
+$("nx3").style.display="none";o3.style.display="";c3.style.display="";
+for(var k=0;k<o3.children.length;k++)o3.children[k].className="b";
+draw3(0);
+}
+function pick(i,b){
+if(ans)return;ans=true;
+var r=ty(cur),good=i===r;
+if(good)sc3++;
+b.className="b "+(good?"ok":"no");
+o3.children[r].className="b ok";
+$("fb3").innerHTML=(good?"Верно! ":"Не совсем. ")+"Это <b>"+TY[r].n.toLowerCase()+"</b> угол, "+cur+"°: "+TY[r].d+".";
+draw3(1);
+$("nx3").style.display="";$("nx3").textContent=q3+1>=N?"Результат":"Дальше";
+}
+$("nx3").onclick=function(){
+if(q3>=N){q3=0;sc3=0;newQ();return}
+q3++;
+if(q3>=N){
+$("prog").textContent="Тест окончен";
+c3.style.display="none";o3.style.display="none";
+var m=sc3>=9?"Отлично!":sc3>=7?"Хорошо!":sc3>=5?"Неплохо, повтори вкладку «Узнаём».":"Загляни во вкладку «Узнаём» и попробуй снова.";
+$("fb3").innerHTML="Правильных ответов: <b>"+sc3+" из "+N+"</b>. "+m;
+$("nx3").textContent="Ещё раз";
+}else newQ();
+};
+newQ();
+
+/* ---------- 4. Ещё задания ---------- */
+var c4=$("c4"),T4=[],i4=0,sc4=0,tr4=0,lk4=false,cur4=null,fin4=false;
+function sector(c,cx,cy,r,s,sp){
+c.fillStyle="rgba(228,71,59,0.18)";c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,-s*R,-(s+sp)*R,true);c.closePath();c.fill();
+c.strokeStyle=RED;c.lineWidth=3;c.beginPath();c.arc(cx,cy,r,-s*R,-(s+sp)*R,true);c.stroke();
+}
+function lab(c,cx,cy,r,d,t){var p=pt(cx,cy,r,d);c.fillStyle=INK;c.font="bold 26px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText(t,p[0],p[1])}
+function gMeas(){
+var x=[20,25,30,35,40,45,50,55,60,65,70,75,80,100,105,110,115,120,125,130,135,140,145,150,155,160][rnd(0,25)];
+return{q:"Измерь угол транспортиром. Сколько градусов?",k:"num",a:x,tol:2,
+h:"Совмести центр транспортира с вершиной и прочитай отметку, через которую проходит красный луч.",
+e:"Угол равен "+x+"°.",
+d:function(c){prot(c);ray(c,X,Y,300,0,INK);ray(c,X,Y,300,x,RED);dot(c,X,Y,7,INK)}};
+}
+function gAdj(){
+var x=rnd(4,32)*5;if(x===90)x=70;
+return{q:"Развёрнутый угол разделили лучом на две части. Одна часть "+x+"°. Чему равна другая часть?",k:"num",a:180-x,
+h:"Развёрнутый угол равен 180°. Из 180° вычти известную часть.",
+e:"180° − "+x+"° = "+(180-x)+"°.",
+d:function(c){var cx=350,cy=300;sector(c,cx,cy,100,0,x);ray(c,cx,cy,260,0,INK);ray(c,cx,cy,260,180,INK);ray(c,cx,cy,260,x,RED);dot(c,cx,cy,7,INK);lab(c,cx,cy,150,x/2,x+"°");lab(c,cx,cy,150,x+(180-x)/2,"?")}};
+}
+function gComp(){
+var x=rnd(2,16)*5;
+return{q:"Прямой угол разделили лучом на два угла. Один угол "+x+"°. Чему равен другой?",k:"num",a:90-x,
+h:"Прямой угол равен 90°. Из 90° вычти известную часть.",
+e:"90° − "+x+"° = "+(90-x)+"°.",
+d:function(c){var cx=250,cy=340;sector(c,cx,cy,110,0,x);ray(c,cx,cy,290,0,INK);ray(c,cx,cy,290,90,INK);ray(c,cx,cy,290,x,RED);c.strokeStyle=INK;c.lineWidth=3;c.strokeRect(cx,cy-30,30,30);dot(c,cx,cy,7,INK);lab(c,cx,cy,160,x/2,x+"°");lab(c,cx,cy,160,x+(90-x)/2,"?")}};
+}
+var SH=[
+[[200,110],[500,110],[500,290],[200,290]],
+[[220,100],[220,300],[480,300]],
+[[200,300],[500,300],[330,90]],
+[[150,300],[500,300],[120,140]],
+[[170,300],[430,300],[530,120],[270,120]],
+[[170,300],[520,300],[400,120],[170,120]],
+[[200,300],[500,300],[500,180],[350,80],[200,180]]
+];
+function angs(p){
+return p.map(function(v,i){
+var a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length];
+var d0=Math.atan2(-(a[1]-v[1]),a[0]-v[0])/R,d1=Math.atan2(-(b[1]-v[1]),b[0]-v[0])/R;
+var da=((d1-d0+540)%360)-180;
+return{x:v[0],y:v[1],s:da>0?d0:d1,sp:Math.abs(da)};
+});
+}
+function cls(v){return Math.abs(v-90)<1.5?1:v<90?0:2}
+function gFig(){
+var p=SH[rnd(0,SH.length-1)],A=angs(p),n=[0,0,0],tp=rnd(0,2),W=["острых","прямых","тупых"];
+A.forEach(function(g){n[cls(g.sp)]++});
+return{q:"Сколько "+W[tp]+" углов в этой фигуре?",k:"num",a:n[tp],
+h:"Сравни каждый угол с прямым (углом тетрадного листа): меньше 90° — острый, больше — тупой.",
+e:"Острых — "+n[0]+", прямых — "+n[1]+", тупых — "+n[2]+".",
+d:function(c){
+c.fillStyle="rgba(31,42,90,0.06)";c.strokeStyle=INK;c.lineWidth=4;c.lineJoin="round";
+c.beginPath();p.forEach(function(v,i){if(i)c.lineTo(v[0],v[1]);else c.moveTo(v[0],v[1])});c.closePath();c.fill();c.stroke();
+A.forEach(function(g){sector(c,g.x,g.y,28,g.s,g.sp);dot(c,g.x,g.y,5,INK)});
+}};
+}
+function gClk(){
+var h=rnd(1,11),deg=h<=6?h*30:360-h*30,isn=rnd(0,1)===0;
+return{q:isn?"Сколько градусов между стрелками часов, когда они показывают "+h+":00?":"Какой угол образуют стрелки часов в "+h+":00?",
+k:isn?"num":"type",a:isn?deg:ty(deg),
+h:"На циферблате каждый час — это 30°. Посчитай, сколько часов между стрелками.",
+e:"Между стрелками "+deg+"°.",
+d:function(c){
+var cx=350,cy=200;
+c.fillStyle="#fff";c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.arc(cx,cy,165,0,7);c.fill();c.stroke();
+sector(c,cx,cy,55,h<=6?90-h*30:90,h<=6?h*30:360-h*30);
+c.fillStyle=INK;c.font="bold 22px Arial";c.textAlign="center";c.textBaseline="middle";
+for(var i=1;i<=12;i++){var q=pt(cx,cy,140,90-i*30);c.fillText(i,q[0],q[1])}
+ray(c,cx,cy,115,90,INK);ray(c,cx,cy,80,90-h*30,RED);dot(c,cx,cy,8,INK);
+}};
+}
+function mk4(){
+var g=[gMeas,gAdj,gComp,gFig,gFig,gClk,gClk,gMeas,gAdj,gComp];
+g.sort(function(){return Math.random()-0.5});
+return g.map(function(f){return f()});
+}
+function nextT(){
+cur4=T4[i4];lk4=false;tr4=0;
+$("q4").textContent=(i4+1)+" из "+T4.length+". "+cur4.q;
+$("fb4").textContent="";$("nx4").style.display="none";
+var c=c4.getContext("2d");c.clearRect(0,0,700,400);cur4.d(c);
+var isn=cur4.k==="num",o=$("op4");
+$("in4").style.display=isn?"":"none";o.style.display=isn?"none":"";
+$("num").value="";o.innerHTML="";
+if(!isn)TY.slice(0,4).forEach(function(t,i){
+var b=document.createElement("button");b.className="b";b.textContent=t.n;
+b.onclick=function(){res4(i,b)};o.appendChild(b)
+});
+}
+function lock4(){
+lk4=true;$("nx4").style.display="";$("nx4").textContent=i4+1>=T4.length?"Результат":"Дальше";
+}
+function res4(v,b){
+if(lk4)return;
+var good=cur4.k==="num"?Math.abs(v-cur4.a)<=(cur4.tol||0):v===cur4.a;
+if(good){
+if(tr4===0)sc4++;
+if(b)b.className="b ok";
+$("fb4").innerHTML="Верно! "+cur4.e;lock4();
+}else{
+tr4++;
+if(b){b.className="b no";b.disabled=true}
+if(tr4===1){$("fb4").textContent="Не совсем. Подсказка: "+cur4.h+" Попробуй ещё раз."}
+else{
+if(cur4.k==="type")$("op4").children[cur4.a].className="b ok";
+$("fb4").innerHTML="Правильный ответ: <b>"+(cur4.k==="type"?TY[cur4.a].n:cur4.a)+"</b>. "+cur4.e;lock4();
+}}
+}
+$("go4").onclick=function(){
+var v=parseFloat($("num").value);
+if(isNaN(v)){$("fb4").textContent="Введи число.";return}
+res4(v,null);
+};
+$("num").onkeydown=function(e){if(e.key==="Enter")$("go4").onclick()};
+function start4(){T4=mk4();i4=0;sc4=0;fin4=false;c4.style.display="";nextT()}
+$("nx4").onclick=function(){
+if(fin4){start4();return}
+i4++;
+if(i4>=T4.length){
+fin4=true;
+$("q4").textContent="Задания закончились!";
+c4.style.display="none";$("in4").style.display="none";$("op4").style.display="none";
+$("fb4").innerHTML="С первой попытки верно: <b>"+sc4+" из "+T4.length+"</b>.";
+$("nx4").textContent="Заново";
+}else nextT();
+};
+start4();
+})();
+</script>
+</body></html>
